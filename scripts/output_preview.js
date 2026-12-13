@@ -11,14 +11,15 @@ app.registerExtension({
         nodeType.prototype.onNodeCreated = function (...args) {
             const result = created?.apply(this, args);
             const node = this;
-            // Leave a little breathing room above the native subfolder widget.
-            node.widgets_start = (node.widgets_start ?? 4) + 8;
+            // Use the LiteGraph widget layout offset, matching the gap below
+            // the subfolder (4px inter-widget spacing + 5px preview margin).
+            node.widgets_start_y = 9;
             const panel = document.createElement("div");
             Object.assign(panel.style, {width: "100%", height: "100%", display: "flex", flexDirection: "column", overflow: "hidden"});
             const picture = document.createElement("img");
             Object.assign(picture.style, {width: "100%", flex: "1 1 0", minHeight: "0", objectFit: "contain", display: "none"});
             const label = document.createElement("div");
-            Object.assign(label.style, {fontSize: "11px", marginTop: "6px", flexShrink: "0", color: "var(--input-text, #ccc)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"});
+            Object.assign(label.style, {fontSize: "11px", marginTop: "6px", flexShrink: "0", textAlign: "center", color: "var(--input-text, #ccc)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"});
             label.textContent = "Waiting for output…";
             panel.append(picture, label);
             node.addDOMWidget("live_output", "latest_output_preview", panel, {serialize: false, margin: 5});
