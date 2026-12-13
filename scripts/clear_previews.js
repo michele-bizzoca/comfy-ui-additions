@@ -2,24 +2,31 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
-const SETTING_ID = "ComfyUIAdditions.ClearPreviews.Enabled";
-const NODE_TYPES = new Set(["SaveImage", "PreviewImage"]);
+const SETTINGS = {
+    SaveImage: "ComfyUIAdditions.ClearPreviews.SaveImage",
+    PreviewImage: "ComfyUIAdditions.ClearPreviews.PreviewImage",
+};
 
 app.registerExtension({
     name: "comfy-ui-additions.clear-previews",
 
     async setup() {
-        app.ui.settings.addSetting({
-            id: SETTING_ID,
-            category: ["Comfy UI Additions"],
-            name: "Clear Image Previews on Execution Start",
-            type: "boolean",
-            defaultValue: true,
-            tooltip: "Clear the displayed images in native Save Image and Preview Image nodes when generation starts. Saved files and backend cache are not affected.",
-        });
+        for (const [nodeType, label] of [["SaveImage", "Save Image"], ["PreviewImage", "Preview Image"]]) {
+            app.ui.settings.addSetting({
+                id: SETTINGS[nodeType],
+                category: ["Comfy UI Additions"],
+                name: "Clear " + label + " on Execution Start",
+                type: "boolean",
+                defaultValue: true,
+                tooltip: "Clear the displayed images in " + label + " nodes when generation starts. Saved files and backend cache are not affected.",
+            });
+        }
 
         api.addEventListener("execution_start", () => {
-            if (!app.ui.settings.getSettingValue(SETTING_ID)) return;
+            const enabledTypes = new Set(Object.entries(SETTINGS)
+                .filter(([, id]) => app.ui.settings.getSettingValue(id))
+                .map(([type]) => type));
+            if (!enabledTypes.size) return;
             const graph = app.rootGraph ?? app.graph;
             if (!graph) return;
 
@@ -32,7 +39,7 @@ app.registerExtension({
                 visited.add(currentGraph);
                 for (const node of currentGraph._nodes ?? []) {
                     const id = prefix + String(node.id);
-                    if (NODE_TYPES.has(node.comfyClass ?? node.type)) {
+                    if (enabledTypes.has(node.comfyClass ?? node.type)) {
                         if (Object.prototype.hasOwnProperty.call(outputs, id)) {
                             delete outputs[id];
                             changed = true;
