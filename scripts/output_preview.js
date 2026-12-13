@@ -75,7 +75,7 @@ app.registerExtension({
                     busy = false;
                 }
             }
-            const timer = setInterval(refresh, 1500);
+            const timer = setInterval(refresh, 500);
             const previousRemoved = node.onRemoved;
             node.onRemoved = function (...args) {
                 removed = true;
