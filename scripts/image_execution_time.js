@@ -31,7 +31,7 @@ app.registerExtension({
         for (const [type, label] of [["SaveImage", "Save Image"], ["PreviewImage", "Preview Image"]]) {
             app.ui.settings.addSetting({
                 id: SETTINGS[type],
-                category: ["Comfy UI Additions"],
+                category: ["Comfy UI Additions", "General", "Show Execution Time " + label],
                 name: "Show Execution Time on " + label,
                 type: "boolean",
                 defaultValue: true,
