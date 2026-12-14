@@ -13,16 +13,16 @@ app.registerExtension({
             const node = this;
             // Use the LiteGraph widget layout offset, matching the gap below
             // the subfolder (4px inter-widget spacing + 5px preview margin).
-            node.widgets_start_y = 9;
+            node.widgets_start_y = 12;
             const panel = document.createElement("div");
             Object.assign(panel.style, {width: "100%", height: "100%", display: "flex", flexDirection: "column", overflow: "hidden"});
             const picture = document.createElement("img");
             Object.assign(picture.style, {width: "100%", flex: "1 1 0", minHeight: "0", objectFit: "contain", display: "none"});
             const label = document.createElement("div");
-            Object.assign(label.style, {fontSize: "11px", marginTop: "6px", flexShrink: "0", textAlign: "center", color: "var(--input-text, #ccc)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"});
+            Object.assign(label.style, {fontSize: "11px", marginTop: "6px", marginBottom: "2px", flexShrink: "0", textAlign: "center", color: "var(--input-text, #ccc)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"});
             label.textContent = "Waiting for output…";
             panel.append(picture, label);
-            node.addDOMWidget("live_output", "latest_output_preview", panel, {serialize: false, margin: 5});
+            node.addDOMWidget("live_output", "latest_output_preview", panel, {serialize: false, margin: 7});
             node.setSize([Math.max(node.size[0], 320), Math.max(node.size[1], 320)]);
             let busy = false, removed = false, current = "", scope = null;
             let since = 0, revision = 0;
