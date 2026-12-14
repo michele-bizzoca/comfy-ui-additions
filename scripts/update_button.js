@@ -85,8 +85,8 @@ app.registerExtension({
 
     app.ui.settings.addSetting({
       id: SETTING_ID,
-      category: ["General", "Other", "Comfy UI Additions Update Button"],
-      name: "Comfy UI Additions: Update Button",
+      category: ["Comfy UI Additions", "General", "Update Button"],
+      name: "Update Button",
       type: "boolean",
       defaultValue: true,
       tooltip: "Show or hide the Update button in the ComfyUI sidebar.",
