@@ -15,6 +15,7 @@ app.registerExtension({
             app.ui.settings.addSetting({
                 id: SETTINGS[nodeType],
                 category: ["Comfy UI Additions", "General", "Clear " + label],
+                sortOrder: nodeType === "SaveImage" ? 20 : 10,
                 name: "Clear " + label + " on Execution Start",
                 type: "boolean",
                 defaultValue: true,
