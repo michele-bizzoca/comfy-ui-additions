@@ -11,8 +11,8 @@ app.registerExtension({
     async setup() {
         app.ui.settings.addSetting({
             id: SETTING_ID,
-            category: ["Other", "Comfy UI Additions", "Auto Reload"],
-            name: "Auto Reload",
+            category: ["General", "Other", "Comfy UI Additions Auto Reload"],
+            name: "Comfy UI Additions: Auto Reload",
             type: "boolean",
             defaultValue: true,
             tooltip: "Reload this browser tab when the ComfyUI backend process restarts. Unsaved UI changes may be lost.",
