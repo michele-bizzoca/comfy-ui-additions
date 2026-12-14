@@ -11,7 +11,7 @@ app.registerExtension({
     async setup() {
         app.ui.settings.addSetting({
             id: SETTING_ID,
-            category: ["Comfy UI Additions"],
+            category: ["Other", "Comfy UI Additions", "Auto Reload"],
             name: "Auto Reload",
             type: "boolean",
             defaultValue: true,
