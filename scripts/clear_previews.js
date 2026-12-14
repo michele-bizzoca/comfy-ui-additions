@@ -14,7 +14,7 @@ app.registerExtension({
         for (const [nodeType, label] of [["SaveImage", "Save Image"], ["PreviewImage", "Preview Image"]]) {
             app.ui.settings.addSetting({
                 id: SETTINGS[nodeType],
-                category: ["Comfy UI Additions"],
+                category: ["Comfy UI Additions", "General", "Clear " + label],
                 name: "Clear " + label + " on Execution Start",
                 type: "boolean",
                 defaultValue: true,
