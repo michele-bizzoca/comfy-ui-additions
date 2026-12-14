@@ -55,7 +55,7 @@ app.registerExtension({
   setup() {
     app.ui.settings.addSetting({
       id: SETTING_ID,
-      category: ["Comfy UI Additions"],
+      category: ["Other", "Comfy UI Additions", "Restart Button"],
       name: "Restart Button",
       type: "boolean",
       defaultValue: true,
