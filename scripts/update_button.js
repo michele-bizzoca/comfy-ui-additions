@@ -85,7 +85,7 @@ app.registerExtension({
 
     app.ui.settings.addSetting({
       id: SETTING_ID,
-      category: ["Comfy UI Additions"],
+      category: ["Other", "Comfy UI Additions", "Update Button"],
       name: "Update Button",
       type: "boolean",
       defaultValue: true,
