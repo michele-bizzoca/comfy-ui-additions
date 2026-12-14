@@ -190,6 +190,7 @@ app.registerExtension({
     app.ui.settings.addSetting({
       id: SETTING_ID,
       category: ["Comfy UI Additions", "General", "IO Reorder"],
+      sortOrder: 70,
       name: "IO Reorder",
       type: "boolean",
       defaultValue: true,
