@@ -189,8 +189,8 @@ app.registerExtension({
   setup() {
     app.ui.settings.addSetting({
       id: SETTING_ID,
-      category: ["Other", "Comfy UI Additions", "IO Reorder"],
-      name: "IO Reorder",
+      category: ["General", "Other", "Comfy UI Additions IO Reorder"],
+      name: "Comfy UI Additions: IO Reorder",
       type: "boolean",
       defaultValue: true,
       tooltip: "Show Up/Down commands on subgraph input/output slot menus.",
