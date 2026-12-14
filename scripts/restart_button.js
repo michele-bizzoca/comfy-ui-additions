@@ -55,8 +55,8 @@ app.registerExtension({
   setup() {
     app.ui.settings.addSetting({
       id: SETTING_ID,
-      category: ["General", "Other", "Comfy UI Additions Restart Button"],
-      name: "Comfy UI Additions: Restart Button",
+      category: ["Comfy UI Additions", "General", "Restart Button"],
+      name: "Restart Button",
       type: "boolean",
       defaultValue: true,
       tooltip: "Show or hide the Restart button in the ComfyUI sidebar.",
