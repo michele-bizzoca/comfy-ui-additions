@@ -12,6 +12,7 @@ app.registerExtension({
         app.ui.settings.addSetting({
             id: SETTING_ID,
             category: ["Comfy UI Additions", "General", "Auto Reload"],
+            sortOrder: 80,
             name: "Auto Reload",
             type: "boolean",
             defaultValue: true,
