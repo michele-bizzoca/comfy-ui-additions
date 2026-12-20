@@ -19,7 +19,7 @@ app.registerExtension({
             const picture = document.createElement("img");
             Object.assign(picture.style, {width: "100%", flex: "1 1 0", minHeight: "0", objectFit: "contain", display: "none"});
             const label = document.createElement("div");
-            Object.assign(label.style, {fontSize: "inherit", marginTop: "6px", marginBottom: "2px", flexShrink: "0", textAlign: "center", color: "var(--input-text, #ccc)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"});
+            Object.assign(label.style, {fontSize: "70%", marginTop: "6px", marginBottom: "2px", flexShrink: "0", textAlign: "center", color: "var(--input-text, #ccc)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"});
             label.textContent = "Waiting for output…";
             panel.append(picture, label);
             node.addDOMWidget("live_output", "latest_output_preview", panel, {serialize: false, margin: 7});
