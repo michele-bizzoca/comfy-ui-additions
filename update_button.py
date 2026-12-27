@@ -14,49 +14,126 @@ from .restart_button import BOOT_ID
 ROOT = Path(__file__).resolve().parent
 CUSTOM_NODES = ROOT.parent.resolve()
 EXTENSIONS_FILE = ROOT / "extensions.txt"
+BRANCHES_FILE = ROOT / "branches.txt"
 logger = logging.getLogger(__name__)
 _lock = asyncio.Lock()
 
 
-async def repository_head(root, env):
+def configured_branches():
+    if not BRANCHES_FILE.exists():
+        return []
+    branches = []
+    for raw in BRANCHES_FILE.read_text(encoding="utf-8").splitlines():
+        branch = raw.strip()
+        if not branch or branch.startswith("#"):
+            continue
+        if branch.startswith("-") or branch == "HEAD":
+            raise ValueError(f"Invalid branch name: {branch!r}")
+        if branch not in branches:
+            branches.append(branch)
+    return branches
+
+
+async def run_git(root, env, *args, timeout=120, check=True):
     process = await asyncio.create_subprocess_exec(
-        'git', '-C', str(root), 'rev-parse', '--verify', 'HEAD',
+        'git', '-C', str(root), *args,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=env)
     try:
-        output, error = await asyncio.wait_for(process.communicate(), timeout=15)
+        output, error = await asyncio.wait_for(process.communicate(), timeout=timeout)
     except (asyncio.TimeoutError, asyncio.CancelledError):
-        process.kill()
+        if process.returncode is None:
+            process.kill()
         await process.communicate()
         raise
-    if process.returncode:
-        raise RuntimeError(error.decode('utf-8', errors='replace').strip())
-    return output.decode('ascii').strip()
+    output = output.decode('utf-8', errors='replace').strip()
+    error = error.decode('utf-8', errors='replace').strip()
+    if check and process.returncode:
+        raise RuntimeError('\n'.join(part for part in (output, error) if part)
+                           or f'git {args[0]} exited with {process.returncode}')
+    return process.returncode, output, error
 
 
-async def pull_repository(root):
+async def repository_head(root, env):
+    _, output, _ = await run_git(root, env, 'rev-parse', '--verify', 'HEAD', timeout=15)
+    return output
+
+
+async def current_branch(root, env):
+    rc, branch, _ = await run_git(root, env, 'symbolic-ref', '--quiet', '--short', 'HEAD',
+                                  timeout=15, check=False)
+    return branch if rc == 0 else None
+
+
+async def select_remote_branch(root, env, branches, current):
+    if not branches:
+        return None, None
+    for branch in branches:
+        rc, _, _ = await run_git(root, env, 'check-ref-format', f'refs/heads/{branch}',
+                                  timeout=15, check=False)
+        if rc:
+            raise RuntimeError(f'Invalid branch in branches.txt: {branch!r}')
+    _, output, _ = await run_git(root, env, 'remote', timeout=15)
+    remotes = output.splitlines()
+    remote = 'origin' if 'origin' in remotes else None
+    if remote is None and current:
+        _, upstream, _ = await run_git(root, env, 'config', '--get',
+                                       f'branch.{current}.remote', timeout=15, check=False)
+        if upstream in remotes:
+            remote = upstream
+    if remote is None and len(remotes) == 1:
+        remote = remotes[0]
+    if remote is None:
+        return None, None
+    # Ask the remote directly: a single-branch clone may not have remote refs
+    # for the other branches locally. Never mistake a network failure for absence.
+    _, output, _ = await run_git(root, env, 'ls-remote', '--heads', '--refs', remote)
+    available = {line.split('\t', 1)[1] for line in output.splitlines() if '\t' in line}
+    selected = next((branch for branch in branches if f'refs/heads/{branch}' in available), None)
+    return remote, selected
+
+
+async def pull_repository(root, branches=()):
     root = root.resolve()
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
-    probe = await asyncio.create_subprocess_exec(
-        'git', '-C', str(root), 'rev-parse', '--show-toplevel',
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=env)
-    top, error = await probe.communicate()
-    if probe.returncode or Path(os.fsdecode(top).strip()).resolve() != root:
+    _, top, _ = await run_git(root, env, 'rev-parse', '--show-toplevel', timeout=15)
+    if Path(top).resolve() != root:
         raise RuntimeError('The extension directory must be its own Git checkout')
     before = await repository_head(root, env)
-    process = await asyncio.create_subprocess_exec(
-        'git', '-C', str(root), 'pull', '--ff-only',
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, env=env)
-    try:
-        output, _ = await asyncio.wait_for(process.communicate(), timeout=120)
-    except (asyncio.TimeoutError, asyncio.CancelledError):
-        process.kill()
-        await process.communicate()
-        raise
-    output_text = output.decode('utf-8', errors='replace').strip()
-    if process.returncode:
-        raise RuntimeError(output_text or f'git pull exited with {process.returncode}')
+    before_branch = await current_branch(root, env)
+    remote, selected = await select_remote_branch(root, env, branches, before_branch)
+    logs = []
+    if selected is None:
+        # Keep the existing behavior for repositories not offering a priority branch.
+        _, output, error = await run_git(root, env, 'pull', '--ff-only')
+        if branches:
+            logs.append('No preferred remote branch found; updating current branch.')
+        logs.extend(part for part in (output, error) if part)
+    else:
+        if before_branch != selected:
+            _, dirty, _ = await run_git(root, env, 'status', '--porcelain', '--untracked-files=no', timeout=15)
+            if dirty:
+                raise RuntimeError(f'Cannot switch to {selected!r}: tracked local changes are present')
+        remote_ref = f'refs/remotes/{remote}/{selected}'
+        _, output, error = await run_git(root, env, 'fetch', '--no-tags', remote,
+                                           f'+refs/heads/{selected}:{remote_ref}')
+        logs.extend(part for part in (output, error) if part)
+        if before_branch != selected:
+            rc, _, _ = await run_git(root, env, 'show-ref', '--verify', '--quiet',
+                                      f'refs/heads/{selected}', timeout=15, check=False)
+            if rc == 0:
+                _, output, error = await run_git(root, env, 'switch', '--no-guess', '--', selected)
+            else:
+                # The remote may come from a single-branch clone. Use the
+                # explicitly fetched ref instead of relying on Git's guessing.
+                _, output, error = await run_git(root, env, 'switch', '-c', selected, remote_ref)
+            logs.extend(part for part in (output, error) if part)
+        _, output, error = await run_git(root, env, 'merge', '--ff-only', remote_ref)
+        logs.extend(part for part in (output, error) if part)
+        logs.insert(0, f'Selected branch: {selected} ({remote})')
     after = await repository_head(root, env)
-    return {'output': output_text, 'changed': before != after, 'before': before, 'after': after}
+    after_branch = await current_branch(root, env)
+    return {'output': '\n'.join(logs), 'changed': before != after or before_branch != after_branch,
+            'before': before, 'after': after, 'branch': after_branch, 'before_branch': before_branch}
 
 
 def configured_extensions():
@@ -101,13 +178,14 @@ async def pull_configured_extensions():
     results = []
     errors = []
     changed = False
+    branches = configured_branches()
     for name in configured_extensions():
         extension_path = (CUSTOM_NODES / name).resolve()
         if extension_path.parent != CUSTOM_NODES or not extension_path.is_dir():
             errors.append({'extension': name, 'error': 'Extension directory was not found directly inside custom_nodes'})
             continue
         try:
-            result = await pull_repository(extension_path)
+            result = await pull_repository(extension_path, branches)
             changed = changed or result['changed']
             results.append({'extension': name, **result})
         except (OSError, RuntimeError, asyncio.TimeoutError) as error:
