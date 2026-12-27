@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -69,8 +70,28 @@ def configured_extensions():
             continue
         if name in {'.', '..'} or '/' in name or '\\' in name:
             raise ValueError(f'Invalid extension directory name: {name!r}')
-        if name not in names:
-            names.append(name)
+        if '*' in name:
+            # Treat only '*' as a wildcard; other characters remain literal.
+            pattern = re.compile(re.escape(name).replace(r'\*', '.*'))
+            matches = []
+            for entry in sorted(CUSTOM_NODES.iterdir(), key=lambda path: path.name):
+                if not pattern.fullmatch(entry.name):
+                    continue
+                resolved = entry.resolve()
+                if resolved.parent != CUSTOM_NODES or not resolved.is_dir():
+                    continue
+                # Wildcards select Git extension checkouts, not loose scripts,
+                # caches or unrelated directories. Git worktrees are supported.
+                if not (resolved / '.git').exists():
+                    continue
+                matches.append(entry.name)
+            if not matches:
+                raise ValueError(f'No Git extension directories match {name!r}')
+        else:
+            matches = [name]
+        for match in matches:
+            if match not in names:
+                names.append(match)
     if not names:
         raise ValueError(f'{EXTENSIONS_FILE.name} does not contain any extension directories')
     return names
