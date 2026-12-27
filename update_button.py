@@ -182,14 +182,18 @@ async def pull_configured_extensions():
     for name in configured_extensions():
         extension_path = (CUSTOM_NODES / name).resolve()
         if extension_path.parent != CUSTOM_NODES or not extension_path.is_dir():
-            errors.append({'extension': name, 'error': 'Extension directory was not found directly inside custom_nodes'})
+            message = 'Extension directory was not found directly inside custom_nodes'
+            logger.error('[Comfy UI Additions] %s: %s', name, message)
+            errors.append({'extension': name, 'error': message})
             continue
         try:
             result = await pull_repository(extension_path, branches)
             changed = changed or result['changed']
             results.append({'extension': name, **result})
         except (OSError, RuntimeError, asyncio.TimeoutError) as error:
-            errors.append({'extension': name, 'error': str(error) or error.__class__.__name__})
+            message = str(error) or error.__class__.__name__
+            logger.error('[Comfy UI Additions] Update failed for %s: %s', name, message)
+            errors.append({'extension': name, 'error': message})
     output = '\n\n'.join(
         f"[{item['extension']}]\n{item['output']}" for item in results
     )
@@ -223,10 +227,13 @@ async def update_extension(request):
         try:
             result = await pull_configured_extensions()
         except FileNotFoundError as error:
+            logger.error('[Comfy UI Additions] Update failed: %s', error)
             return web.json_response({'error': str(error)}, status=404)
         except ValueError as error:
+            logger.error('[Comfy UI Additions] Update failed: %s', error)
             return web.json_response({'error': str(error)}, status=400)
         except OSError as error:
+            logger.error('[Comfy UI Additions] Update failed: %s', error)
             return web.json_response({'error': str(error)}, status=409)
         if result['errors']:
             return web.json_response({
