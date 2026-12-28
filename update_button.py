@@ -13,8 +13,8 @@ from .restart_button import BOOT_ID
 
 ROOT = Path(__file__).resolve().parent
 CUSTOM_NODES = ROOT.parent.resolve()
-EXTENSIONS_FILE = ROOT / "extensions.txt"
-BRANCHES_FILE = ROOT / "branches.txt"
+EXTENSIONS_FILE = CUSTOM_NODES / "extensions.txt"
+BRANCHES_FILE = CUSTOM_NODES / "branches.txt"
 logger = logging.getLogger(__name__)
 _lock = asyncio.Lock()
 
